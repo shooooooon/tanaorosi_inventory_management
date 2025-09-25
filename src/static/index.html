@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>棚卸システム - 改善版</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="print.css" media="print">
+</head>
+<body>
+    <!-- ヘッダー -->
+    <header class="header">
+        <div class="container">
+            <h1 class="header-title">📦 棚卸システム</h1>
+            <div class="header-info">
+                <div class="inventory-date-display" id="inventoryDateDisplay">
+                    <span id="inventoryDateLabel">棚卸日: </span>
+                    <span id="inventoryDateValue" title="クリックして変更">読み込み中...</span>
+                    <button class="date-edit-btn" id="editDateBtn" title="棚卸日を変更">✏️</button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ナビゲーション -->
+    <nav class="navigation">
+        <div class="container">
+            <div class="nav-buttons">
+                <button class="nav-btn active" data-section="dashboard">
+                    📊 ダッシュボード
+                </button>
+                <button class="nav-btn" data-section="items">
+                    📋 品目管理
+                </button>
+                <button class="nav-btn" data-section="categories">
+                    🏷️ カテゴリー管理
+                </button>
+                <button class="nav-btn" data-section="inventory">
+                    📝 棚卸入力
+                </button>
+                <button class="nav-btn" data-section="reports">
+                    📈 レポート
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- メインコンテンツ -->
+    <main class="main-content">
+        <div class="container">
+            <!-- ダッシュボードセクション -->
+            <section id="dashboard" class="section active">
+                <div class="section-header">
+                    <h2>📊 ダッシュボード</h2>
+                    <p>在庫管理の概要を確認できます</p>
+                </div>
+
+                <!-- 統計カード -->
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">📦</div>
+                        <div class="stat-value" id="totalItems">0</div>
+                        <div class="stat-label">総品目数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">✅</div>
+                        <div class="stat-value" id="inventoriedItems">0</div>
+                        <div class="stat-label">棚卸済み品目</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📊</div>
+                        <div class="stat-value" id="progressRate">0%</div>
+                        <div class="stat-label">進捗率</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">💰</div>
+                        <div class="stat-value" id="totalAmount">¥0</div>
+                        <div class="stat-label">総棚卸金額</div>
+                    </div>
+                </div>
+
+                <!-- カテゴリー別進捗 -->
+                <div class="dashboard-section">
+                    <h3>📈 カテゴリー別進捗</h3>
+                    <div id="categoryProgress" class="category-progress">
+                        <!-- 動的に生成 -->
+                    </div>
+                </div>
+
+                <!-- 最近の棚卸記録 -->
+                <div class="dashboard-section">
+                    <h3>🕒 最近の棚卸記録</h3>
+                    <div id="recentRecords" class="recent-records">
+                        <!-- 動的に生成 -->
+                    </div>
+                </div>
+
+                <!-- 集計サマリー（印刷用棚卸表） -->
+                <div class="dashboard-section print-section">
+                    <h3 class="no-print">📋 本日の集計サマリー</h3>
+                    
+                    <!-- 印刷用ヘッダー -->
+                    <div class="print-header">
+                        <div class="print-title">棚卸し項目表</div>
+                        <div class="print-date" id="printInventoryDate"></div>
+                    </div>
+                    
+                    <!-- 印刷用棚卸表 -->
+                    <div class="inventory-table-container">
+                        <table class="inventory-summary-table" id="inventorySummaryTable">
+                            <thead>
+                                <tr>
+                                    <th class="item-name">項目名</th>
+                                    <th class="quantity">数量</th>
+                                    <th class="amount">金額</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventorySummaryBody">
+                                <!-- 動的に生成される棚卸データ -->
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- 通常表示用サマリー -->
+                    <div id="summarySection" class="summary-section no-print">
+                        <!-- 動的に生成 -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- 品目管理セクション -->
+            <section id="items" class="section">
+                <div class="section-header">
+                    <h2>📋 品目管理</h2>
+                    <p>商品の登録・編集・削除を行います</p>
+                </div>
+
+                <!-- リアルタイム検索 -->
+                <div class="search-section">
+                    <div class="search-box">
+                        <input type="text" id="itemSearchInput" placeholder="品目コードや品目名で検索..." class="search-input">
+                        <button id="clearSearchBtn" class="clear-btn">✕</button>
+                    </div>
+                    <div class="filter-controls">
+                        <select id="categoryFilter" class="filter-select">
+                            <option value="">すべてのカテゴリー</option>
+                        </select>
+                        <button id="addItemBtn" class="btn btn-primary">➕ 新しい品目を追加</button>
+                    </div>
+                </div>
+
+                <!-- 品目一覧 -->
+                <div class="table-container">
+                    <table class="data-table" id="itemsTable">
+                        <thead>
+                            <tr>
+                                <th>品目コード</th>
+                                <th>品目名</th>
+                                <th>単位</th>
+                                <th>単価</th>
+                                <th>カテゴリー</th>
+                                <th>メーカー</th>
+                                <th>仕入先</th>
+                                <th class="no-print">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemsTableBody">
+                            <!-- 動的に生成 -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- ページネーション -->
+                <div id="itemsPagination" class="pagination">
+                    <!-- 動的に生成 -->
+                </div>
+            </section>
+
+            <!-- カテゴリー管理セクション -->
+            <section id="categories" class="section">
+                <div class="section-header">
+                    <h2>🏷️ カテゴリー管理</h2>
+                    <p>商品カテゴリーの登録・編集・削除を行います</p>
+                </div>
+
+                <!-- カテゴリー追加フォーム -->
+                <div class="form-section">
+                    <h3>➕ 新しいカテゴリーを追加</h3>
+                    <form id="categoryForm" class="form-grid">
+                        <div class="form-group">
+                            <label for="categoryName">カテゴリー名 <span class="required">*</span></label>
+                            <input type="text" id="categoryName" name="categoryName" required placeholder="例: 電子部品">
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">💾 カテゴリーを追加</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- カテゴリー一覧 -->
+                <div class="table-container">
+                    <h3>📋 カテゴリー一覧</h3>
+                    <table class="data-table" id="categoriesTable">
+                        <thead>
+                            <tr>
+                                <th>カテゴリー名</th>
+                                <th>使用品目数</th>
+                                <th class="no-print">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="categoriesTableBody">
+                            <!-- 動的に生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 棚卸入力セクション -->
+            <section id="inventory" class="section">
+                <div class="section-header">
+                    <h2>📝 棚卸入力</h2>
+                    <p>商品の在庫数量を入力します</p>
+                </div>
+
+                <!-- 棚卸記録を追加 -->
+                <div class="form-section">
+                    <h3>➕ 棚卸記録を追加</h3>
+                    <form id="inventoryForm" class="inventory-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="inventoryDate">棚卸日</label>
+                                <input type="date" id="inventoryDate" name="inventoryDate" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="inventoryCategoryFilter">カテゴリー絞り込み</label>
+                                <select id="inventoryCategoryFilter" class="form-select">
+                                    <option value="">すべてのカテゴリー</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="itemCodeInput">品目検索</label>
+                                <div class="autocomplete-container">
+                                    <input type="text" id="itemCodeInput" name="itemCode"
+                                           placeholder="品目コードまたは品目名を入力（2文字以上）..." required>
+                                    <div id="autocompleteResults" class="autocomplete-results"></div>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="itemNameDisplay">品目名</label>
+                                <input type="text" id="itemNameDisplay" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label for="quantityInput">数量</label>
+                                <div class="quantity-input-container">
+                                    <button type="button" class="quantity-btn quantity-decrease" id="decreaseBtn">−</button>
+                                    <input type="number" id="quantityInput" name="quantity" 
+                                           placeholder="数量を入力..." step="0.01" min="0" required>
+                                    <button type="button" class="quantity-btn quantity-increase" id="increaseBtn">＋</button>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="unitDisplay">単位</label>
+                                <input type="text" id="unitDisplay" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label for="amountDisplay">金額</label>
+                                <input type="text" id="amountDisplay" readonly>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">💾 記録を保存</button>
+                            <button type="button" id="clearFormBtn" class="btn btn-secondary">🗑️ クリア</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 棚卸記録一覧 -->
+                <div class="records-section">
+                    <h3>📋 棚卸記録一覧</h3>
+                    
+                    <!-- フィルター -->
+                    <div class="filter-section">
+                        <div class="filter-grid">
+                            <input type="date" id="startDateFilter" placeholder="開始日">
+                            <input type="date" id="endDateFilter" placeholder="終了日">
+                            <select id="recordCategoryFilter">
+                                <option value="">すべてのカテゴリー</option>
+                            </select>
+                            <button id="applyFilterBtn" class="btn btn-secondary">🔍 フィルター適用</button>
+                        </div>
+                    </div>
+
+                    <!-- 記録テーブル -->
+                    <div class="table-container">
+                        <table class="data-table" id="recordsTable">
+                            <thead>
+                                <tr>
+                                    <th>No.</th>
+                                    <th>棚卸日</th>
+                                    <th>品目コード</th>
+                                    <th>品目名</th>
+                                    <th>実在庫数</th>
+                                    <th>単位</th>
+                                    <th>単価</th>
+                                    <th>金額</th>
+                                    <th>カテゴリー</th>
+                                    <th class="no-print">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recordsTableBody">
+                                <!-- 動的に生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- ページネーション -->
+                    <div id="recordsPagination" class="pagination">
+                        <!-- 動的に生成 -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- レポートセクション -->
+            <section id="reports" class="section">
+                <div class="section-header">
+                    <h2>📈 レポート</h2>
+                    <p>棚卸結果の集計とレポートを確認します</p>
+                </div>
+
+                <!-- レポート設定 -->
+                <div class="form-section">
+                    <h3>⚙️ レポート設定</h3>
+                    <form id="reportForm" class="report-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="reportStartDate">開始日</label>
+                                <input type="date" id="reportStartDate" name="startDate">
+                            </div>
+                            <div class="form-group">
+                                <label for="reportEndDate">終了日</label>
+                                <input type="date" id="reportEndDate" name="endDate">
+                            </div>
+                            <div class="form-group">
+                                <label for="reportCategory">カテゴリー</label>
+                                <select id="reportCategory" name="category">
+                                    <option value="">すべてのカテゴリー</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="reportType">集計方法</label>
+                                <select id="reportType" name="reportType">
+                                    <option value="item">品目別</option>
+                                    <option value="category">カテゴリー別</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">📊 レポート生成</button>
+                            <button type="button" id="exportCsvBtn" class="btn btn-secondary">📄 CSV出力</button>
+                            <button type="button" id="printReportBtn" class="btn btn-secondary">🖨️ 印刷</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 集計結果 -->
+                <div id="reportResults" class="report-results print-section">
+                    <h3>📋 集計結果</h3>
+                    <div id="reportContent">
+                        <!-- 動的に生成 -->
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- モーダル: 品目追加/編集 -->
+    <div id="itemModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="itemModalTitle">品目を追加</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="itemForm" class="modal-form">
+                <input type="hidden" id="itemId" name="itemId">
+                <div class="form-group">
+                    <label for="itemCode">品目コード *</label>
+                    <div class="input-group">
+                        <input type="text" id="itemCode" name="itemCode" required placeholder="手動入力または自動生成ボタンを使用">
+                        <button type="button" id="generateCodeBtn" class="btn btn-secondary" title="13桁コードを自動生成（手動入力も可能）">13桁ID自動生成</button>
+                    </div>
+                    <small class="form-hint">手動で入力するか、自動生成ボタンで13桁コードを生成できます</small>
+                </div>
+                <div class="form-group">
+                    <label for="itemName">品目名 *</label>
+                    <input type="text" id="itemName" name="itemName" required>
+                </div>
+                <div class="form-group">
+                    <label for="unit">単位 *</label>
+                    <select id="unit" name="unit" required>
+                        <option value="">選択してください</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="unitPrice">単価 *</label>
+                    <input type="number" id="unitPrice" name="unitPrice" step="0.01" min="0" required>
+                </div>
+                <div class="form-group">
+                    <label for="itemCategory">カテゴリー *</label>
+                    <select id="itemCategory" name="category" required>
+                        <option value="">選択してください</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="manufacturer">メーカー</label>
+                    <input type="text" id="manufacturer" name="manufacturer">
+                </div>
+                <div class="form-group">
+                    <label for="supplier">仕入先</label>
+                    <input type="text" id="supplier" name="supplier">
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn btn-primary">💾 保存</button>
+                    <button type="button" class="btn btn-secondary modal-cancel">キャンセル</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- モーダル: 棚卸日変更 -->
+    <div id="dateModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>棚卸日の変更</h3>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="dateForm" class="modal-form">
+                <div class="form-group">
+                    <label for="newInventoryDate">新しい棚卸日</label>
+                    <input type="date" id="newInventoryDate" name="newInventoryDate" required>
+                    <small class="form-hint">設定した日付が右上に表示されます</small>
+                </div>
+                <div class="modal-actions">
+                    <button type="submit" class="btn btn-primary">📅 変更</button>
+                    <button type="button" class="btn btn-secondary modal-cancel">キャンセル</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ローディング表示 -->
+    <div id="loading" class="loading">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">処理中...</div>
+    </div>
+
+    <!-- 通知表示 -->
+    <div id="notification" class="notification">
+        <div class="notification-content">
+            <span class="notification-message"></span>
+            <button class="notification-close">&times;</button>
+        </div>
+    </div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>

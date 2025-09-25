@@ -1,0 +1,286 @@
+/* 印刷用スタイル - 棚卸表（要件対応版） */
+
+@media print {
+    /* ページ設定 */
+    @page {
+        size: A4;
+        margin: 20mm;
+    }
+    
+    /* 基本リセット */
+    * {
+        -webkit-print-color-adjust: exact !important;
+        color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    
+    body {
+        font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif;
+        font-size: 12pt;
+        line-height: 1.4;
+        color: #000;
+        background: white;
+        margin: 0;
+        padding: 0;
+    }
+    
+    /* 印刷時に非表示にする要素 */
+    .no-print,
+    .header,
+    .navigation,
+    .nav-btn,
+    .btn,
+    button,
+    .form-actions,
+    .modal,
+    .loading,
+    .notification,
+    .pagination,
+    input[type="button"],
+    input[type="submit"],
+    .search-section,
+    .filter-section,
+    .form-section:not(.print-form),
+    .section:not(.active),
+    .stats-grid,
+    .dashboard-section:not(.print-section),
+    .category-progress,
+    .recent-records {
+        display: none !important;
+    }
+    
+    /* 印刷時に表示する要素 */
+    .print-section,
+    .section.active {
+        display: block !important;
+    }
+    
+    /* 棚卸表ヘッダー */
+    .print-header {
+        text-align: center;
+        margin-bottom: 30px;
+        border-bottom: 2px solid #000;
+        padding-bottom: 15px;
+    }
+    
+    .print-title {
+        font-size: 18pt;
+        font-weight: bold;
+        margin-bottom: 10px;
+        color: #000;
+    }
+    
+    .print-date {
+        font-size: 12pt;
+        color: #000;
+        margin-bottom: 5px;
+    }
+    
+    /* 棚卸表のメインタイトル */
+    .inventory-table-title {
+        text-align: center;
+        font-size: 16pt;
+        font-weight: bold;
+        margin-bottom: 20px;
+        color: #000;
+    }
+    
+    /* 棚卸表 */
+    .inventory-summary-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 20px;
+        page-break-inside: avoid;
+    }
+    
+    .inventory-summary-table th {
+        background: #f0f0f0 !important;
+        color: #000 !important;
+        padding: 10px 8px;
+        text-align: center;
+        font-weight: bold;
+        border: 1px solid #000;
+        font-size: 12pt;
+    }
+    
+    .inventory-summary-table td {
+        padding: 8px;
+        border: 1px solid #000;
+        font-size: 11pt;
+        color: #000;
+    }
+    
+    .inventory-summary-table .item-name {
+        text-align: left;
+        padding-left: 10px;
+    }
+    
+    .inventory-summary-table .quantity {
+        text-align: center;
+        width: 80px;
+    }
+    
+    .inventory-summary-table .amount {
+        text-align: right;
+        padding-right: 10px;
+        width: 120px;
+    }
+    
+    /* カテゴリー小計行 */
+    .inventory-summary-table .category-subtotal {
+        background: #f8f8f8 !important;
+        font-weight: bold;
+    }
+    
+    .inventory-summary-table .category-subtotal td {
+        border-top: 2px solid #000;
+        padding: 10px 8px;
+    }
+    
+    /* 総合計行 */
+    .inventory-summary-table .grand-total {
+        background: #e8e8e8 !important;
+        font-weight: bold;
+        font-size: 12pt;
+    }
+    
+    .inventory-summary-table .grand-total td {
+        border-top: 3px solid #000;
+        border-bottom: 3px solid #000;
+        padding: 12px 8px;
+    }
+    
+    /* セクションヘッダー（印刷用） */
+    .section-header {
+        display: none !important;
+    }
+    
+    /* ダッシュボードセクション（印刷用） */
+    .dashboard-section.print-section {
+        margin-bottom: 0;
+        padding: 0;
+        background: none;
+        box-shadow: none;
+        border-radius: 0;
+    }
+    
+    .dashboard-section.print-section h3 {
+        display: none;
+    }
+    
+    /* 集計サマリー（印刷用） */
+    .summary-section {
+        margin: 0;
+        padding: 0;
+    }
+    
+    .summary-header {
+        text-align: center;
+        margin-bottom: 20px;
+    }
+    
+    .summary-header h4 {
+        font-size: 16pt;
+        font-weight: bold;
+        color: #000;
+        margin: 0;
+    }
+    
+    /* 通常のテーブルを非表示 */
+    .data-table:not(.inventory-summary-table) {
+        display: none !important;
+    }
+    
+    /* レポート結果（印刷用） */
+    .report-results {
+        margin: 0;
+        padding: 0;
+    }
+    
+    .report-results h3 {
+        text-align: center;
+        font-size: 16pt;
+        font-weight: bold;
+        color: #000;
+        margin-bottom: 20px;
+    }
+    
+    /* ページ区切り */
+    .page-break {
+        page-break-before: always;
+    }
+    
+    .page-break-inside-avoid {
+        page-break-inside: avoid;
+    }
+    
+    /* 印刷時の特別なレイアウト調整 */
+    .container {
+        max-width: none;
+        padding: 0;
+        margin: 0;
+    }
+    
+    .main-content {
+        padding: 0;
+    }
+    
+    /* 印刷時のフォントサイズ調整 */
+    h1 { font-size: 18pt; }
+    h2 { font-size: 16pt; }
+    h3 { font-size: 14pt; }
+    h4 { font-size: 12pt; }
+    
+    /* 印刷時の背景色を強制表示 */
+    .inventory-summary-table th,
+    .inventory-summary-table .category-subtotal,
+    .inventory-summary-table .grand-total {
+        -webkit-print-color-adjust: exact !important;
+        color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+    
+    /* 金額の右寄せ */
+    .text-right,
+    .amount {
+        text-align: right !important;
+    }
+    
+    /* 数量の中央寄せ */
+    .text-center,
+    .quantity {
+        text-align: center !important;
+    }
+}
+
+/* 印刷プレビュー用のスタイル */
+.print-preview {
+    background: white;
+    color: black;
+    font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif;
+}
+
+.print-preview .no-print {
+    display: none;
+}
+
+.print-preview .print-section {
+    display: block;
+}
+
+/* 印刷時のページタイトル設定 */
+@media print {
+    @page {
+        @top-center {
+            content: "棚卸し項目表";
+            font-size: 14pt;
+            font-weight: bold;
+        }
+        
+        @bottom-right {
+            content: "印刷日: " date();
+            font-size: 9pt;
+        }
+    }
+}
+
