@@ -18,12 +18,14 @@ from logging.handlers import RotatingFileHandler
 project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
+# 設定のインポート
+from config import get_config
+
 # モデルとルートのインポート
 from src.models.inventory import db, init_default_data
 from src.routes.items import items_bp
 from src.routes.inventory import inventory_bp
 from src.routes.reports import reports_bp
-from src.routes.user import user_bp
 
 def cleanup_handler(signum=None, frame=None):
     """グレースフルシャットダウン処理"""
@@ -48,13 +50,14 @@ def setup_logging(app):
     """ログ設定"""
     if not app.debug:
         # ログディレクトリ作成
-        if not os.path.exists('logs'):
-            os.mkdir('logs')
+        log_dir = app.config.get('LOG_DIR', Path('logs'))
+        log_dir.mkdir(exist_ok=True)
+
         # ファイルログ
         file_handler = RotatingFileHandler(
-            'logs/app.log',
-            maxBytes=10240000,
-            backupCount=10
+            log_dir / 'app.log',
+            maxBytes=app.config.get('LOG_MAX_BYTES', 10 * 1024 * 1024),
+            backupCount=app.config.get('LOG_BACKUP_COUNT', 10)
         )
         file_handler.setFormatter(logging.Formatter(
             '%(asctime)s %(levelname)s: %(message)s [in %(pathname)s:%(lineno)d]'
@@ -68,31 +71,13 @@ def setup_logging(app):
 def create_app():
     """Flaskアプリケーションを作成"""
     app = Flask(__name__, static_folder='static')
-    
-    # 設定
-    app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'inventory-management-secret-key-2025-dev-only')
-    # プロジェクトルートの絶対パスでデータベースURIを設定
-    db_path = project_root / 'instance' / 'database' / 'app.db'
-    app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{db_path}'
-    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-    # データベース設定の強化
-    app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
-        'pool_timeout': 20,
-        'pool_recycle': -1,
-        'pool_pre_ping': True,
-        'echo': True,  # SQLクエリをログに出力
-        'connect_args': {
-            'check_same_thread': False,
-            'timeout': 30  # SQLiteタイムアウト設定
-        }
-    }
-    
-    # 安全なCORS設定
-    CORS(app, origins=[
-      "http://localhost:5001",
-      "http://127.0.0.1:5001",
-      "http://192.168.11.15:5001"  # 環境に合わせて調整
-    ])
+
+    # 設定読み込み
+    config_obj = get_config()
+    app.config.from_object(config_obj)
+
+    # CORS設定
+    CORS(app, origins=app.config['CORS_ORIGINS'])
     
     # データベース初期化
     db.init_app(app)
@@ -101,7 +86,6 @@ def create_app():
     app.register_blueprint(items_bp, url_prefix='/api')
     app.register_blueprint(inventory_bp, url_prefix='/api')
     app.register_blueprint(reports_bp, url_prefix='/api')
-    app.register_blueprint(user_bp, url_prefix='/api')
     
     # データベースディレクトリの作成
     db_dir = Path(app.instance_path) / 'database'
@@ -233,21 +217,22 @@ def create_app():
 
 if __name__ == '__main__':
     app = create_app()
+    config_obj = get_config()
 
     # 本番環境/開発環境でサーバーを切り替え
     if os.environ.get('FLASK_ENV') == 'production':
         try:
             import waitress
             print("[START] 本番サーバー(Waitress)で起動中...")
-            waitress.serve(app, host='0.0.0.0', port=5001, threads=8)
+            print(f"[INFO] http://{config_obj.HOST}:{config_obj.PORT}")
+            waitress.serve(app, host=config_obj.HOST, port=config_obj.PORT, threads=8)
         except ImportError:
             print("[ERROR] Waitressがインストールされていません。pip install waitressを実行してください")
-            app.run(host='0.0.0.0', port=5001, debug=False)
+            app.run(host=config_obj.HOST, port=config_obj.PORT, debug=False)
     else:
         print("[DEV] 開発サーバーで起動中...")
-        # 開発環境では明示的に許可されたホストのみアクセス可能
-        dev_host = os.environ.get('DEV_HOST', '0.0.0.0')  # デフォルトは全ホスト許可
-        print(f"[DEV] アクセス可能なホスト: {dev_host}")
-        if dev_host == '0.0.0.0':
-            print("[WARN] 全てのネットワークインターフェースでアクセス可能です。本番環境では環境変数 DEV_HOST=127.0.0.1 を設定してください。")
-        app.run(host=dev_host, port=5001, debug=True, use_reloader=False)
+        print(f"[INFO] http://{config_obj.HOST}:{config_obj.PORT}")
+        if config_obj.HOST == '0.0.0.0':
+            print("[WARN] 全てのネットワークインターフェースでアクセス可能です。")
+            print("[WARN] 本番環境では環境変数 HOST=127.0.0.1 を設定してください。")
+        app.run(host=config_obj.HOST, port=config_obj.PORT, debug=config_obj.DEBUG, use_reloader=False)
